@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DAHAL.RD — Identity Record</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #010508;
+      --panel: #060d12;
+      --ink: #c8e8f0;
+      --dim: #3a6070;
+      --accent: #00e5ff;
+      --accent2: #00ff9f;
+      --line: rgba(0,229,255,0.12);
+      --glow: 0 0 18px rgba(0,229,255,0.25);
+      --syne: 'Syne', sans-serif;
+      --mono: 'Share Tech Mono', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.8;
+      min-height: 100vh;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.08) 2px,
+        rgba(0,0,0,0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.5;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 60px 32px 120px;
+    }
+
+    #boot {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      font-family: var(--mono);
+      animation: bootOut 0.4s ease 2.4s forwards;
+    }
+
+    .boot-line {
+      color: var(--accent);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      opacity: 0;
+      animation: bootLine 0.3s ease forwards;
+    }
+    .boot-line:nth-child(1) { animation-delay: 0.1s; }
+    .boot-line:nth-child(2) { animation-delay: 0.5s; }
+    .boot-line:nth-child(3) { animation-delay: 0.9s; }
+    .boot-line:nth-child(4) { animation-delay: 1.3s; color: var(--accent2); }
+    .boot-line:nth-child(5) { animation-delay: 1.7s; }
+
+    @keyframes bootLine { to { opacity: 1; } }
+    @keyframes bootOut  { to { opacity: 0; pointer-events: none; } }
+
+    header {
+      margin-bottom: 80px;
+      opacity: 0;
+      animation: rise 0.8s ease 2.6s forwards;
+    }
+
+    .sys-label {
+      font-size: 10px;
+      letter-spacing: 0.25em;
+      color: var(--dim);
+      text-transform: uppercase;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sys-label::before {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 1px;
+      background: var(--accent);
+      box-shadow: var(--glow);
+    }
+
+    .name {
+      font-family: var(--syne);
+      font-size: clamp(3rem, 10vw, 5.5rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -2px;
+      margin-bottom: 24px;
+    }
+
+    .name .first { display: block; color: var(--accent); text-shadow: 0 0 40px rgba(0,229,255,0.4); }
+    .name .last  { display: block; color: var(--ink); -webkit-text-stroke: 1px rgba(200,232,240,0.25); }
+
+    .bio-line {
+      color: var(--dim);
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 32px;
+    }
+
+    .contacts { display: flex; flex-wrap: wrap; }
+
+    .contacts a {
+      color: var(--dim);
+      text-decoration: none;
+      font-size: 11.5px;
+      letter-spacing: 0.05em;
+      padding: 6px 14px 6px 0;
+      margin-right: 14px;
+      border-right: 1px solid var(--line);
+      transition: color 0.2s;
+    }
+    .contacts a:last-child { border-right: none; }
+    .contacts a:hover { color: var(--accent); text-shadow: var(--glow); }
+
+    section {
+      margin-bottom: 64px;
+      opacity: 0;
+      animation: rise 0.7s ease forwards;
+    }
+    section:nth-of-type(1) { animation-delay: 2.8s; }
+    section:nth-of-type(2) { animation-delay: 3.0s; }
+    section:nth-of-type(3) { animation-delay: 3.2s; }
+    section:nth-of-type(4) { animation-delay: 3.4s; }
+    section:nth-of-type(5) { animation-delay: 3.6s; }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .sec-tag {
+      font-size: 9px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--accent);
+      text-shadow: var(--glow);
+      white-space: nowrap;
+    }
+
+    .sec-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(0,229,255,0.2), transparent);
+    }
+
+    .entry {
+      margin-bottom: 36px;
+      position: relative;
+      padding-left: 20px;
+    }
+
+    .entry::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 6px; bottom: 6px;
+      width: 1px;
+      background: var(--line);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .entry:hover::before { background: var(--accent); box-shadow: var(--glow); }
+
+    .entry-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .entry-title {
+      font-family: var(--syne);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .entry-date {
+      font-size: 10px;
+      color: var(--accent2);
+      letter-spacing: 0.12em;
+    }
+
+    .entry-org {
+      color: var(--dim);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      margin-bottom: 12px;
+    }
+
+    .entry ul { list-style: none; }
+
+    .entry ul li {
+      position: relative;
+      padding-left: 18px;
+      color: rgba(200,232,240,0.55);
+      font-size: 12px;
+      margin-bottom: 6px;
+      line-height: 1.7;
+    }
+    .entry ul li::before { content: '›'; position: absolute; left: 0; color: var(--accent); }
+
+    .skills-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+    }
+    @media (max-width: 480px) { .skills-grid { grid-template-columns: 1fr; } }
+
+    .skill-cell {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 16px 20px;
+      transition: border-color 0.25s, background 0.25s;
+    }
+    .skill-cell:hover { border-color: rgba(0,229,255,0.3); background: rgba(0,229,255,0.03); }
+
+    .skill-cat {
+      font-size: 9px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 8px;
+    }
+    .skill-cell p { color: rgba(200,232,240,0.5); font-size: 11.5px; line-height: 1.7; }
+
+    .pub {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 18px 20px;
+      margin-bottom: 2px;
+      transition: border-color 0.25s;
+    }
+    .pub:hover { border-color: rgba(0,229,255,0.3); }
+    .pub p { color: rgba(200,232,240,0.55); font-size: 11.5px; line-height: 1.85; margin-bottom: 8px; }
+    .pub em { color: var(--ink); font-style: normal; }
+    .pub a { color: var(--dim); font-size: 10.5px; text-decoration: none; transition: color 0.2s; }
+    .pub a:hover { color: var(--accent); }
+
+    /* ── Contact Form ── */
+    .contact-form { display: grid; gap: 2px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+    @media (max-width: 520px) { .form-row { grid-template-columns: 1fr; } }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 14px 16px;
+      transition: border-color 0.25s, background 0.25s;
+    }
+    .field:focus-within {
+      border-color: rgba(0,229,255,0.4);
+      background: rgba(0,229,255,0.03);
+    }
+    .field label {
+      font-size: 9px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 8px;
+    }
+    .field input, .field textarea {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      resize: none;
+      width: 100%;
+      caret-color: var(--accent);
+    }
+    .field input::placeholder, .field textarea::placeholder { color: var(--dim); }
+    .field textarea { min-height: 110px; }
+
+    .form-submit {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 14px 28px;
+      cursor: pointer;
+      transition: background 0.25s, color 0.25s, box-shadow 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    .form-submit:hover { background: rgba(0,229,255,0.08); box-shadow: 0 0 24px rgba(0,229,255,0.15); }
+    .form-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+    .form-submit .btn-arrow { transition: transform 0.2s; }
+    .form-submit:hover .btn-arrow { transform: translateX(4px); }
+
+    .form-status { margin-top: 12px; font-size: 11px; letter-spacing: 0.1em; min-height: 20px; }
+    .form-status.ok  { color: var(--accent2); }
+    .form-status.err { color: #ff6b6b; }
+
+    footer {
+      margin-top: 80px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      opacity: 0;
+      animation: rise 0.7s ease 4.0s forwards;
+    }
+    footer span { font-size: 10px; color: var(--dim); letter-spacing: 0.12em; }
+
+    .status-dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent2);
+      box-shadow: 0 0 8px var(--accent2);
+      animation: blink 2s infinite;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    ::-webkit-scrollbar { width: 2px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--accent); }
+
+    @media print {
+      #boot, #canvas, body::before, body::after { display: none; }
+      * { animation: none !important; opacity: 1 !important; }
+      body { background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="boot">
+  <div class="boot-line">NEURAL_NET_OS v9.4.1 · INITIALIZING...</div>
+  <div class="boot-line">IDENTITY_RECORD LOCATED · DECRYPTING...</div>
+  <div class="boot-line">CREDENTIALS VERIFIED · LOADING PROFILE...</div>
+  <div class="boot-line">ACCESS GRANTED · DAHAL.RD</div>
+  <div class="boot-line">RENDERING INTERFACE...</div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<div class="wrap">
+
+  <header>
+    <div class="sys-label">IDENTITY RECORD &nbsp;·&nbsp; 2300.CE &nbsp;·&nbsp; roshishdahal.com.np</div>
+    <h1 class="name">
+      <span class="first">ROSHISH</span>
+      <span class="last">DAHAL</span>
+    </h1>
+    <p class="bio-line">QA Engineer &nbsp;·&nbsp; Computer Engineering Graduate &nbsp;·&nbsp; Kathmandu, Nepal</p>
+    <nav class="contacts">
+      <a href="mailto:dahalroshish2@gmail.com">dahalroshish2@gmail.com</a>
+      <a href="tel:+9779862170329">(+977) 9862170329</a>
+      <a href="https://linkedin.com" target="_blank">LinkedIn</a>
+      <a href="https://github.com" target="_blank">GitHub</a>
+      <a href="https://roshishdahal.com.np">Portfolio</a>
+    </nav>
+  </header>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-tag">// Profile</span>
+      <div class="sec-line"></div>
+    </div>
+    <p style="color:rgba(200,232,240,0.6); font-size:13px; line-height:1.9; max-width:600px;">
+      Computer Engineering graduate with hands-on experience in manual and automated QA, API validation, and agile delivery. Co-author of two IEEE-published research papers. Curious, adaptive, and driven to ship quality software in collaborative environments.
+    </p>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-tag">// Experience</span>
+      <div class="sec-line"></div>
+    </div>
+    <div class="entry">
+      <div class="entry-row">
+        <span class="entry-title">QA Intern</span>
+        <span class="entry-date">DEC 2025 &rarr; PRESENT</span>
+      </div>
+      <div class="entry-org">Aegis Software Pvt. Ltd. &nbsp;·&nbsp; Lalitpur, Nepal</div>
+      <ul>
+        <li>Executed comprehensive manual and automated testing for web applications — identifying critical functional defects and ensuring high-quality software delivery.</li>
+        <li>Authored and maintained detailed test cases and bug reports; collaborated with developers to resolve issues within sprint cycles.</li>
+        <li>Conducted API testing — verifying endpoints, request/response payloads, and HTTP status codes to ensure backend stability.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-tag">// Education</span>
+      <div class="sec-line"></div>
+    </div>
+    <div class="entry">
+      <div class="entry-row">
+        <span class="entry-title">B.E. Computer Engineering</span>
+        <span class="entry-date">MAY 2025</span>
+      </div>
+      <div class="entry-org">Sharda University &nbsp;·&nbsp; Greater Noida, UP &nbsp;·&nbsp; CGPA: 8.3</div>
+      <p style="color:rgba(58,96,112,0.9); font-size:11.5px;">Core CS &nbsp;·&nbsp; Project-Based Learning &nbsp;·&nbsp; Internships &nbsp;·&nbsp; Engineering &amp; Applied Sciences</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-tag">// Skills</span>
+      <div class="sec-line"></div>
+    </div>
+    <div class="skills-grid">
+      <div class="skill-cell">
+        <div class="skill-cat">QA &amp; Testing</div>
+        <p>Functional, Non-functional, Regression, UAT, Performance Testing, Bug Life Cycle</p>
+      </div>
+      <div class="skill-cell">
+        <div class="skill-cat">Methodologies</div>
+        <p>SDLC / STLC &nbsp;·&nbsp; Agile &nbsp;·&nbsp; Waterfall<br>Test Plans &amp; Case Documentation</p>
+      </div>
+      <div class="skill-cell">
+        <div class="skill-cat">Tools &amp; Data</div>
+        <p>SQL &nbsp;·&nbsp; Microsoft Excel / Word / PowerPoint<br>Google Workspace</p>
+      </div>
+      <div class="skill-cell">
+        <div class="skill-cat">Soft Skills</div>
+        <p>Analytical thinking &nbsp;·&nbsp; Written &amp; verbal communication &nbsp;·&nbsp; Collaborative problem-solving</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-tag">// Projects</span>
+      <div class="sec-line"></div>
+    </div>
+    <div class="entry">
+      <div class="entry-row">
+        <span class="entry-title">Cloud Deployment Optimization Framework</span>
+        <span class="entry-date">FINAL YEAR</span>
+      </div>
+      <div class="entry-org">Sharda University &nbsp;·&nbsp; IEEE RAIT 2025 &nbsp;·&nbsp; IIT Dhanbad</div>
+      <ul>
+        <li>Implemented load-balancing and autoscaling to enhance cloud scalability, performance, and cost-efficiency.</li>
+        <li>Presented and published at the IEEE 6th International Conference on Recent Advances in Information Technology (RAIT 2025).</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-tag">// Publications</span>
+      <div class="sec-line"></div>
+    </div>
+    <div class="pub">
+      <p>A. Kandel, N. Bhandari, M. Kaur, N. Rakesh, M. Gulhane, &amp; R. Dahal &mdash; <em>"SUBIINA: Stress and Unhappiness Behavioural Identification using Intelligent Artificial Neural Networks and Analysis."</em> IEEE CICTN, 2025.</p>
+      <a href="https://doi.org/10.1109/CICTN64563.2025.10932427" target="_blank">&#8599; DOI: 10.1109/CICTN64563.2025.10932427</a>
+    </div>
+    <div class="pub">
+      <p>A. Kandel, R. Dahal, S. Poudel, S. Jhingran, &amp; J. Aryal &mdash; <em>"A Framework for Optimizing Cloud Deployment."</em> IEEE RAIT, 2025.</p>
+      <a href="https://doi.org/10.1109/RAIT65068.2025.11089058" target="_blank">&#8599; DOI: 10.1109/RAIT65068.2025.11089058</a>
+    </div>
+  </section>
+
+  <section id="contact" style="animation-delay:3.8s;">
+    <div class="sec-head">
+      <span class="sec-tag">// Contact</span>
+      <div class="sec-line"></div>
+    </div>
+    <p style="color:rgba(200,232,240,0.5); font-size:12px; margin-bottom:24px; letter-spacing:0.04em;">
+      Transmit a message — it will be routed directly to <span style="color:var(--accent);">dahalroshish2@gmail.com</span>
+    </p>
+    <form class="contact-form" id="contactForm">
+      <div class="form-row">
+        <div class="field">
+          <label for="fname">Sender Name</label>
+          <input type="text" id="fname" name="name" placeholder="Your name" required />
+        </div>
+        <div class="field">
+          <label for="femail">Sender Email</label>
+          <input type="email" id="femail" name="email" placeholder="your@email.com" required />
+        </div>
+      </div>
+      <div class="field">
+        <label for="fsubject">Subject</label>
+        <input type="text" id="fsubject" name="subject" placeholder="What is this regarding?" required />
+      </div>
+      <div class="field">
+        <label for="fmsg">Message</label>
+        <textarea id="fmsg" name="message" placeholder="Write your message..." required></textarea>
+      </div>
+      <button type="submit" class="form-submit" id="submitBtn">
+        <span id="btnText">Transmit Message</span>
+        <span class="btn-arrow">&#8594;</span>
+      </button>
+      <div class="form-status" id="formStatus"></div>
+    </form>
+  </section>
+
+  <footer>
+    <span><span class="status-dot"></span>SYSTEM ONLINE &nbsp;·&nbsp; roshishdahal.com.np</span>
+    <span id="ts"></span>
+  </footer>
+
+</div>
+
+<script>
+  // Live timestamp styled as year-2300 date
+  const ts = document.getElementById('ts');
+  function tick() {
+    const d = new Date();
+    const yr = 2300;
+    const mo = String(d.getMonth()+1).padStart(2,'0');
+    const dy = String(d.getDate()).padStart(2,'0');
+    const hh = String(d.getHours()).padStart(2,'0');
+    const mm = String(d.getMinutes()).padStart(2,'0');
+    const ss = String(d.getSeconds()).padStart(2,'0');
+    ts.textContent = `${yr}.${mo}.${dy} · ${hh}:${mm}:${ss} UTC`;
+  }
+  tick(); setInterval(tick, 1000);
+
+  // Particle field
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const particles = Array.from({ length: 55 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: Math.random() * 1.2 + 0.2,
+    vx: (Math.random() - 0.5) * 0.18,
+    vy: (Math.random() - 0.5) * 0.18,
+    a: Math.random()
+  }));
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      p.x = (p.x + p.vx + W) % W;
+      p.y = (p.y + p.vy + H) % H;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0,229,255,${p.a * 0.35})`;
+      ctx.fill();
+    });
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 130) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(0,229,255,${(1 - dist/130) * 0.07})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  // ── Contact form via Google Apps Script ──
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygxhNCznRl_HnzmeqGDujtXF0rXna0pE66lqYsL0VF22pJAY2JXRRdWCDyIzBnAR-aNw/exec'; // Update this
+
+  const form = document.getElementById('contactForm');
+  const btn  = document.getElementById('submitBtn');
+  const btnText = document.getElementById('btnText');
+  const status  = document.getElementById('formStatus');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    btnText.textContent = 'Transmitting...';
+    status.className = 'form-status';
+    status.textContent = '';
+
+    try {
+      const formData = new FormData(form);
+      const payload = {
+        name: formData.get('name'),
+        email: formData.get('email'),
+        subject: formData.get('subject'),
+        message: formData.get('message')
+      };
+
+      const response = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        mode: 'no-cors'
+      });
+
+      status.className = 'form-status ok';
+      status.textContent = '> SIGNAL RECEIVED · Email sent to dahalroshish2@gmail.com';
+      form.reset();
+
+    } catch (err) {
+      status.className = 'form-status err';
+      status.textContent = `> ERROR · ${err.message}`;
+      console.error('Form error:', err);
+    } finally {
+      btn.disabled = false;
+      btnText.textContent = 'Transmit Message';
+    }
+  });
+
+  const nameEl = document.querySelector('.name');
+  nameEl.addEventListener('mouseenter', () => {
+    nameEl.style.filter = 'hue-rotate(20deg)';
+    nameEl.style.textShadow = '3px 0 #00ff9f, -3px 0 #00e5ff';
+    setTimeout(() => { nameEl.style.filter = ''; nameEl.style.textShadow = ''; }, 160);
+  });
+</script>
+</body>
+</html>
